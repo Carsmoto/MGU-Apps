@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Robert Nisipeanu
+[Unit]
+Description=waze-on-cluster boot recovery: watch carplay and aapd and restore the original if a patch makes it crash
+RequiresMountsFor=/var/opt
+After=local-fs.target waze-on-cluster-boot.service waze-on-cluster-aa-boot.service
+
+[Service]
+# Root, like patchd: it remounts / read-write only to write a verified
+# original back, then read-only again. Long-running: it records each crash
+# of carplay and of aapd the moment it sees it, each in its own counter,
+# and restores a patch at once when it cannot save that record. It records
+# a service healthy once it has run 60 s. Where recmgr loaded a service's
+# entry this boot, it also restores at the threshold (a patched aapd at its
+# first crash), and runs `systemctl start` of it after a crash or a SIGKILL
+# patchd did not send: carplay's bounded per boot, aapd's after every end,
+# with a growing delay. It never stops, kills, restarts or reboots anything
+# (PATCH.md "Boot recovery").
+ExecStart=/usr/bin/node /var/opt/waze-on-cluster/current/recovery.js
+Restart=always
+RestartSec=5
+# On stop, signal only the daemon (not its mount children); it exits once
+# an in-progress restore has finished, which takes at most 36 s
+# (recovery.js RESTORE_BOUND_MS), so / is never left writable.
+KillMode=mixed
+TimeoutStopSec=60
+StandardOutput=journal
+# The head unit's slice for its standard services, where carplay and
+# aapd run: not ahead of the HMI, and level with the services it
+# watches and starts, so its bounded steps get CPU time while the unit is busy.
+Slice=standard.slice
+LimitCORE=1
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

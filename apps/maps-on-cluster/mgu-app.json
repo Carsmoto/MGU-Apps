@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "robertn_waze_cluster",
+  "version": "0.6.2003",
+  "tree": "package",
+  "modules": [
+    "src/robertn_waze_cluster.js",
+    "src/i18n.js",
+    "src/locales.js",
+    "src/waze_cluster_control.js",
+    "src/logs_control.js",
+    "src/qr.js",
+    "src/qrcodegen.js",
+    "src/profile_sync.js"
+  ],
+  "sdk": [
+    "oap-sdk/src/core/OnlineApp.js",
+    "oap-sdk/src/logging/logging",
+    "oap-sdk/src/someip/someipBuilders"
+  ]
+}
