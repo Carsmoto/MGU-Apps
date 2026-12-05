@@ -3,9 +3,12 @@
 [Unit]
 Description=waze-on-cluster boot check: arm the Android Auto patch in memory for aapd's start, or leave aapd stock if the patch keeps the head unit from starting
 RequiresMountsFor=/var/opt
-# codingshm publishes the cluster coding a plan still to make reads; aapd is
-# ordered after it too, so this adds no wait to aapd's start.
-After=local-fs.target codingshm.service
+# The firmware's Runtime Variant Provider (runvariantp.service, before
+# basic.target) publishes the cluster coding (/run/variant/kombi) that the
+# step compares an enabled plan with and a plan still to make reads. With
+# either and the coding not published yet the step waits for it, up to 5 s
+# (recovery.js BOOT_CODING_WAIT_MS); otherwise it does not wait.
+After=local-fs.target runvariantp.service
 # aapd.service (WantedBy=late.target, after multi-user.target) starts only
 # once this has finished, failed or timed out; it does not require it.
 Before=aapd.service
@@ -18,7 +21,12 @@ Before=aapd.service
 # read-write only to write the verified originals, then read-only again.
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=-/usr/bin/node /var/opt/waze-on-cluster/current/recovery.js boot aapd
+# The step is native (woc-recovery boot aapd): it counts, arms, and at the
+# threshold turns the patch in memory off; a boot that needs more it hands
+# to recovery.js. Where current/ holds no woc-recovery that runs and knows
+# the step (--check boot; a rollback to an earlier release keeps this unit),
+# the unit runs recovery.js's own step.
+ExecStart=-/bin/sh -c 'd=/var/opt/waze-on-cluster/current; [ "$$("$$d/woc-recovery" --check boot 2>/dev/null)" = boot ] && exec "$$d/woc-recovery" boot aapd; exec /usr/bin/node "$$d/recovery.js" boot aapd'
 # The step exits by 66 s whatever hangs (recovery.js BOOT_EXIT_MS), inside
 # the start timeout. A stop mid-restore lets it finish, inside the stop
 # timeout, so / is not left writable; KillMode=mixed signals only the step,

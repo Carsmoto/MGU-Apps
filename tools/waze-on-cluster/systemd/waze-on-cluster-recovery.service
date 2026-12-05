@@ -16,7 +16,11 @@ After=local-fs.target waze-on-cluster-boot.service waze-on-cluster-aa-boot.servi
 # patchd did not send: carplay's bounded per boot, aapd's after every end,
 # with a growing delay. It never stops, kills, restarts or reboots anything
 # (PATCH.md "Boot recovery").
-ExecStart=/usr/bin/node /var/opt/waze-on-cluster/current/recovery.js
+# The watcher is native (woc-recovery); it runs recovery.js for each
+# service's boot decision. Where current/ holds no woc-recovery that runs
+# and knows the watcher (--check watch; a rollback to an earlier release
+# keeps this unit), the unit runs recovery.js's own watcher.
+ExecStart=/bin/sh -c 'd=/var/opt/waze-on-cluster/current; [ "$$("$$d/woc-recovery" --check watch 2>/dev/null)" = watch ] && exec "$$d/woc-recovery"; exec /usr/bin/node "$$d/recovery.js"'
 Restart=always
 RestartSec=5
 # On stop, signal only the daemon (not its mount children); it exits once

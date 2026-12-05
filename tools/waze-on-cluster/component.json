@@ -1,10 +1,10 @@
 {
   "id": "waze-on-cluster",
   "kind": "tool",
-  "version": "0.14.2803",
+  "version": "0.14.3104",
   "license": "GPL-3.0-or-later",
-  "title": "CarsMoto Maps on Cluster — service",
-  "description": "Background component for CarsMoto Maps on Cluster.",
+  "title": "CarsMoto Maps — service",
+  "description": "Background component for CarsMoto Maps.",
   "requires": {
     "mgu-deploy": "0.8.35",
     "cluster-render": "0.5.3"
@@ -33,6 +33,21 @@
       "path": "woc-aa-relays",
       "from": "build/target/woc-aa-relays",
       "mode": "0755"
+    },
+    {
+      "path": "woc-recovery",
+      "from": "build/target/woc-recovery",
+      "mode": "0755"
+    },
+    {
+      "path": "woc-journal",
+      "from": "build/target/woc-journal",
+      "mode": "0755"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "from": "daemon/THIRD_PARTY_NOTICES",
+      "mode": "0644"
     },
     {
       "path": "waze-on-cluster.conf",
@@ -72,11 +87,6 @@
     {
       "path": "coding.js",
       "from": "patch/coding.js",
-      "mode": "0644"
-    },
-    {
-      "path": "carplay_area.js",
-      "from": "patch/carplay_area.js",
       "mode": "0644"
     },
     {
@@ -182,6 +192,11 @@
     {
       "path": "LICENSE",
       "from": "LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "carplay_area.js",
+      "from": "patch/carplay_area.js",
       "mode": "0644"
     }
   ],

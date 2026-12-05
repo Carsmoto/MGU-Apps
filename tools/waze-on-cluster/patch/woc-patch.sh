@@ -32,7 +32,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 PATCHER="$HERE/carplay_patch.js"
 AA_PATCHER="$HERE/aapd_patch.js"
 TARGET=${WOC_CARPLAY:-/usr/bin/carplay}
-AA_FILES="--target ${WOC_AAPD:-/usr/bin/aapd} --conf ${WOC_AAPD_CONF:-/etc/aapd.conf} --coding ${WOC_CODING:-/dev/shm/rawcodingdata}"
+AA_FILES="--target ${WOC_AAPD:-/usr/bin/aapd} --conf ${WOC_AAPD_CONF:-/etc/aapd.conf}"
 NODE=$(command -v node || echo /usr/bin/node)
 MOUNT=$(command -v mount || echo /bin/mount)
 

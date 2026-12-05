@@ -3,10 +3,15 @@
 'use strict';
 /* Whether this head unit refuses every part of ours that touches the car's
  * media, GPU or cluster (PATCH.md "Supported head units"), by the
- * bootloader's hwvariant= on the kernel command line. cluster-render's
- * head_unit.cpp holds the same rule for the native services; both run the
- * cases in cluster-render/test/head_unit_cases.jsonl. WOC_CMDLINE points it
- * elsewhere for tests.
+ * bootloader's hwvariant= on the kernel command line (rule;
+ * cluster-render's head_unit.cpp holds the same rule for the native
+ * services, and both run the cases in
+ * cluster-render/test/head_unit_cases.jsonl), and by the head-unit
+ * software's vsomeip 3: waze-on-cluster runs on iDrive 7 only, where the
+ * map needs cluster-render-idrive7 and Android Auto woc-aa-relays, which
+ * link libvsomeip3.so.3 (2019 software has only vsomeip 2;
+ * head_unit_vsomeip3_refused in head_unit.cpp). WOC_CMDLINE and
+ * WOC_VSOMEIP3 (the library's path) point it elsewhere for tests.
  *
  * Node 8 on the unit. No dependencies.
  */
@@ -30,18 +35,27 @@ function rule(cmd) {
     return null;
 }
 
+var NO_VSOMEIP3 = 'head unit: software without vsomeip 3 is not supported (no libvsomeip3.so.3)';
+
+function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
+
+function vsomeip3() {
+    var lib = process.env.WOC_VSOMEIP3;
+    return lib ? exists(lib) : exists('/usr/lib/libvsomeip3.so.3') || exists('/lib/libvsomeip3.so.3');
+}
+
 function cmdline() {
     try { return fs.readFileSync(process.env.WOC_CMDLINE || '/proc/cmdline', 'utf8'); } catch (e) { return null; }
 }
 
 /* Why our parts must stay inert on this head unit, or null where they run. */
-function refused() { return rule(cmdline()); }
+function refused() { return rule(cmdline()) || (vsomeip3() ? null : NO_VSOMEIP3); }
 
 /* This head unit's variant (HIGH, MID, HIGHF, ...), or null where it is
  * refused. */
 function variant() {
     var cmd = cmdline();
-    return rule(cmd) ? null : values(cmd)[0];
+    return rule(cmd) || !vsomeip3() ? null : values(cmd)[0];
 }
 
-module.exports = { refused: refused, rule: rule, variant: variant };
+module.exports = { refused: refused, rule: rule, variant: variant, NO_VSOMEIP3: NO_VSOMEIP3 };

@@ -68,7 +68,7 @@ const OnlineApp = require('oap-sdk/src/core/OnlineApp.js');
 const logging = require('oap-sdk/src/logging/logging');
 const someipBuilders = require('oap-sdk/src/someip/someipBuilders');
 const i18n = require('./i18n.js');
-const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, SAFEAREA_PROFILES, areaX, areaId } = require('./waze_cluster_control.js');
+const { WazeClusterControl, ZOOM_STEP, SHOWN_ON, SAFEAREA_PROFILES, areaX } = require('./waze_cluster_control.js');
 const { LogsControl, ROWS: LOGS_ROWS } = require('./logs_control.js');
 const { ProfileSync, sessionReader } = require('./profile_sync.js');
 
@@ -111,10 +111,6 @@ const HUD_KEEP_NAME = 'wocHudKeep';
 const SHOW_ON_NAME = 'wocShowOn';
 const PROFILE_NAME = 'wocProfile';
 const PROFILE_STATUS_NAME = 'wocProfileStatus';
-const HUD_SIZE_NAME = 'wocHudSize';
-const HUD_POS_NAME = 'wocHudPos';
-const HUD_MOVE_NAMES = { left: 'wocHudLeft', right: 'wocHudRight', up: 'wocHudUp', down: 'wocHudDown' };
-const HUD_CENTRE_NAME = 'wocHudCentre';
 const CAPTURE_NAME = 'wocCapture';
 const CAPTURE_STATUS = 'wocCaptureStatus';
 const LOGS_NAME = 'wocLogs';
@@ -234,8 +230,8 @@ class WazeClusterApp extends OnlineApp {
         }
         const names = [AREA_SLIDER, AREA_APPLY, ...Object.keys(AREA_BUTTONS), SAFEAREA_NAME, SAFEAREA_HINT_NAME, STATUS_NAME, MAP_NAME, RESTART_STATUS_NAME, ENABLE_NAME, DISABLE_NAME, WIFI_NAME, WIFI_HINT_NAME, AA_STATUS_NAME,
             AA_ENABLE_NAME, AA_DISABLE_NAME, AA_ZOOM_NAME, AA_ZOOM_OUT_NAME, AA_ZOOM_IN_NAME, AA_CARD_NAME, RESTART_NAME, GUIDE_NAME,
-            HEAD_GENERAL_NAME, HEAD_HUD_NAME, SHOW_ON_NAME, PROFILE_NAME, PROFILE_STATUS_NAME, HUD_NAME, HUD_KEEP_NAME, HUD_SIZE_NAME, HUD_POS_NAME]
-            .concat(Object.values(HUD_MOVE_NAMES), [HUD_CENTRE_NAME, CAPTURE_NAME, CAPTURE_STATUS,
+            HEAD_GENERAL_NAME, HEAD_HUD_NAME, SHOW_ON_NAME, PROFILE_NAME, PROFILE_STATUS_NAME, HUD_NAME, HUD_KEEP_NAME]
+            .concat([CAPTURE_NAME, CAPTURE_STATUS,
                 LOGS_NAME, LOGS_SAVE, LOGS_STATUS, LOGS_QR, LOGS_URL], LOGS_ROW_NAMES);
         names.forEach((name) => { this._components[name] = rhmi.getByName(name); });
         const missing = names.filter((name) => !this._components[name]);
@@ -248,8 +244,11 @@ class WazeClusterApp extends OnlineApp {
             delete this._written[`cell:${SAFEAREA_NAME}:SelectedItem`];
             if (!this._control.canChooseSafearea()) { this._render(); return; }
             const profile = SAFEAREA_PROFILES[ev && ev.row];
-            if (profile) this._areaDraft = areaX(profile.id);
-            else if (ev && ev.row === 2 && this._areaDraft == null) this._areaDraft = areaX(this._control.safearea());
+            if (profile) { this._areaDraft = areaX(profile.id); this._areaDraftProfile = profile.id; }
+            else if (ev && ev.row === 2) {
+                if (this._areaDraft == null) this._areaDraft = areaX(this._control.safearea());
+                this._areaDraftProfile = 'custom';
+            }
             this._render();
         }));
         this._components[AREA_SLIDER].on('changed', (step) => {
@@ -257,6 +256,7 @@ class WazeClusterApp extends OnlineApp {
             delete this._written[`cell:${AREA_SLIDER}:0:Value`];
             if (this._control.canChooseSafearea() && Number.isInteger(step) && step >= 0 && step <= 40) {
                 this._areaDraft = 286 + step * 5;
+                this._areaDraftProfile = 'custom';
             }
             setImmediate(() => this._render());
         });
@@ -264,14 +264,16 @@ class WazeClusterApp extends OnlineApp {
             if (!this._control.canChooseSafearea()) return;
             const x = this._areaDraft == null ? areaX(this._control.safearea()) : this._areaDraft;
             this._areaDraft = Math.max(286, Math.min(486, x + AREA_BUTTONS[name]));
+            this._areaDraftProfile = 'custom';
             this._render();
         }));
         this._bind(AREA_APPLY, () => {
             if (!this._control.canChooseSafearea()) return;
             const x = this._areaDraft == null ? areaX(this._control.safearea()) : this._areaDraft;
             if (x === null) return;
-            this._control.chooseSafearea(areaId(x));
+            this._control.chooseSafearea(this._areaDraftProfile === 'custom' ? 'x:' + x : (this._areaDraftProfile || this._control.safearea()));
             this._areaDraft = null;
+            this._areaDraftProfile = null;
             this._render();
         });
         this._bind(AA_ENABLE_NAME, () => this._control.enableAa());
@@ -310,18 +312,6 @@ class WazeClusterApp extends OnlineApp {
             this._control.showOn(SHOWN_ON[ev && ev.row]);
             this._render();
         }));
-        /* the SDK writes the slider's new step after telling it: the step it
-         * shows is written again after that */
-        this._components[HUD_SIZE_NAME].on('changed', (step) => {
-            if (step !== this._written[`cell:${HUD_SIZE_NAME}:0:Value`]) {
-                logger.info(`SLIDER ${HUD_SIZE_NAME} ${step}`);
-                delete this._written[`cell:${HUD_SIZE_NAME}:0:Value`];
-                this._control.setHudSizeStep(step);
-                setImmediate(() => this._render());
-            }
-        });
-        Object.keys(HUD_MOVE_NAMES).forEach((dir) => this._bind(HUD_MOVE_NAMES[dir], () => this._control.moveHud(dir)));
-        this._bind(HUD_CENTRE_NAME, () => this._control.centreHud());
         this._bind(CAPTURE_NAME, () => this._control.capture());
         this._bind(LOGS_NAME, () => Promise.resolve(rhmi.openState(LOGS_STATE))
             .catch((err) => logger.warn(`openState ${LOGS_STATE} failed: ${err && err.message}`)));
@@ -599,17 +589,17 @@ class WazeClusterApp extends OnlineApp {
         [[ENABLE_NAME, t('Patch')], [DISABLE_NAME, t('Remove patch')], [AA_ENABLE_NAME, t('Patch')], [AA_DISABLE_NAME, t('Remove patch')],
             [AA_ZOOM_OUT_NAME, t('Zoom out')], [AA_ZOOM_IN_NAME, t('Zoom in')], [HEAD_GENERAL_NAME, t('General')], [LOGS_NAME, t('Logs')],
             [HEAD_HUD_NAME, t('HUD')],
-            [HUD_MOVE_NAMES.left, t('Move left')], [HUD_MOVE_NAMES.right, t('Move right')], [HUD_MOVE_NAMES.up, t('Move up')],
-            [HUD_MOVE_NAMES.down, t('Move down')], [HUD_CENTRE_NAME, t('Centre')],
+
             [RESTART_NAME, t('Restart head unit')]].forEach(([name, text]) => this._write(name, text));
         const savedX = areaX(c.safearea());
         const currentX = c.plannedAreaX();
         const draftX = this._areaDraft == null ? savedX : this._areaDraft;
-        const area = SAFEAREA_PROFILES.findIndex((p) => areaX(p.id) === draftX);
+        const draftId = this._areaDraftProfile === 'custom' ? 'x:' + draftX : (this._areaDraftProfile || c.safearea());
+        const area = SAFEAREA_PROFILES.findIndex((p) => p.id === draftId);
         this._writeCell(SAFEAREA_NAME, 'HeaderText', c.safeareaText(), 'Text');
         this._writeCell(SAFEAREA_NAME, 'ItemText', t('Default'), 'Text', 0);
-        this._writeCell(SAFEAREA_NAME, 'ItemText', t('Yandex Maps (experimental)'), 'Text', 1);
-        this._writeCell(SAFEAREA_NAME, 'ItemText', t('Custom position'), 'Text', 2);
+        this._writeCell(SAFEAREA_NAME, 'ItemText', t('Yandex Maps'), 'Text', 1);
+        this._writeCell(SAFEAREA_NAME, 'ItemText', t('Custom Profile'), 'Text', 2);
         this._writeCell(SAFEAREA_NAME, 'SelectedItem', area < 0 ? 2 : area, 'UInt');
         this._write(SAFEAREA_HINT_NAME, t('Plan X: {0} / Selected X: {1}', currentX == null ? '—' : currentX, draftX == null ? '—' : draftX));
         this._writeCell(AREA_SLIDER, 'TextDescription', t('Horizontal position: {0}', draftX == null ? '—' : draftX), 'Text', 0);
@@ -621,7 +611,7 @@ class WazeClusterApp extends OnlineApp {
             this._setEnabled(name, c.canChooseSafearea() && draftX !== null && draftX + step >= 286 && draftX + step <= 486);
         });
         this._write(AREA_APPLY, t('Apply guidance area'));
-        this._setEnabled(AREA_APPLY, c.canChooseSafearea() && draftX !== null && (draftX !== savedX || (currentX !== null && draftX !== currentX)));
+        this._setEnabled(AREA_APPLY, c.canChooseSafearea() && draftX !== null && (draftId !== c.safearea() || (currentX !== null && draftX !== currentX)));
         this._write(STATUS_NAME, c.statusText());
         this._write(MAP_NAME, c.mapText());
         this._write(AA_STATUS_NAME, c.aaStatusText());
@@ -668,17 +658,7 @@ class WazeClusterApp extends OnlineApp {
         this._write(HUD_KEEP_NAME, t("Keep HUD map over BMW's pop-ups"));
         this._setSelected(HUD_KEEP_NAME, c.hudKeepShown() === true);
         this._setEnabled(HUD_KEEP_NAME, c.canKeepHud());
-        /* the size slider and the place buttons: greyed while the HUD is off
-         * or disabled (the HMI greys no label) */
-        const adjust = c.canChangeHudSize();
-        this._writeCell(HUD_SIZE_NAME, 'TextDescription', c.hudSizeText(), 'Text', 0);
-        if (c.hudSizeStep() !== null) {
-            this._writeCell(HUD_SIZE_NAME, 'Value', c.hudSizeStep(), 'SInt', 0);
-        }
-        this._setEnabled(HUD_SIZE_NAME, adjust);
-        this._write(HUD_POS_NAME, c.hudPositionText());
-        Object.values(HUD_MOVE_NAMES).forEach((n) => this._setEnabled(n, adjust));
-        this._setEnabled(HUD_CENTRE_NAME, c.canCentreHud());
+
     }
 
     _renderLogs() {

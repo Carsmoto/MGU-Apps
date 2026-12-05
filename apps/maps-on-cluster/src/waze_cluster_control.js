@@ -116,7 +116,7 @@ function areaId(x) { return x === 286 ? 'standard' : x === 433 ? 'yandex' : 'x:'
 /* Guidance profiles in selector order; patchd saves their stable IDs. */
 const SAFEAREA_PROFILES = [
     { id: 'standard', label: 'Default', safe: SAFE },
-    { id: 'yandex', label: 'Yandex Maps (experimental)', safe: YANDEX_SAFE }
+    { id: 'yandex', label: 'Yandex Maps', safe: YANDEX_SAFE }
 ];
 /* The HUD map's size: HUD_STEP_PCT steps from HUD_MIN_PCT to HUD_MAX_PCT (85 %, the widest the HUD shows
  * whole), HUD_SIZE_STEPS of them. Standard (0) counts as HUD_STANDARD_PCT, about what the fitted box is. */
@@ -592,7 +592,7 @@ class WazeClusterControl extends EventEmitter {
      * An older daemon omits safearea: keep the selector disabled there. */
     safearea() {
         const ps = this.patchStatus;
-        return ps && areaX(ps.safearea) !== null ? areaId(areaX(ps.safearea)) : null;
+        return ps && areaX(ps.safearea) !== null ? ps.safearea : null;
     }
 
     plannedAreaX() {
@@ -612,7 +612,7 @@ class WazeClusterControl extends EventEmitter {
     }
 
     chooseSafearea(value) {
-        if (this.canChooseSafearea() && areaX(value) !== null && (areaX(value) !== areaX(this.safearea()) || (this.plannedAreaX() !== null && areaX(value) !== this.plannedAreaX()))) {
+        if (this.canChooseSafearea() && areaX(value) !== null && (value !== this.safearea() || (this.plannedAreaX() !== null && areaX(value) !== this.plannedAreaX()))) {
             this.patch.send({ cmd: 'cp-safearea', value });
         }
     }

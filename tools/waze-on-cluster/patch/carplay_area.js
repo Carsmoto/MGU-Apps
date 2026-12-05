@@ -13,7 +13,7 @@ function xOf(value) {
 function id(x) { return x === 286 ? 'standard' : x === 433 ? 'yandex' : 'x:' + x; }
 function file(dir) { return path.join(dir, 'carplay-safearea'); }
 function saved(dir) {
-    try { var x = xOf(fs.readFileSync(file(dir), 'utf8').trim()); return x === null ? null : id(x); }
+    try { var value = fs.readFileSync(file(dir), 'utf8').trim(); return xOf(value) === null ? null : value; }
     catch (e) { return null; }
 }
 function read(dir) { return saved(dir) || 'standard'; }
@@ -34,3 +34,18 @@ function reconcile(dir, args) {
     return v !== null && supported(args) ? withArea(args, v) : args;
 }
 module.exports = { file:file, read:read, supported:supported, withArea:withArea, reconcile:reconcile, xOf:xOf, id:id };
+
+/* A native boot fast path does not read the CarsMoto preference. Only when
+ * a saved selection and an enabled plan disagree, route this boot through
+ * the existing JavaScript recovery, which replans with its normal checks. */
+function needsReconcile(dir) {
+    if (saved(dir) === null) return false;
+    try {
+        var rec = JSON.parse(fs.readFileSync(path.join(dir, 'inmem-carplay.json'), 'utf8'));
+        return rec.enabled === true && JSON.stringify(reconcile(dir, rec.args || [])) !== JSON.stringify(rec.args || []);
+    } catch (e) { return false; }
+}
+module.exports.needsReconcile = needsReconcile;
+if (require.main === module && process.argv[2] === '--boot-check') {
+    process.exitCode = needsReconcile(process.env.WOC_STATE_DIR || '/var/opt/waze-on-cluster') ? 0 : 1;
+}

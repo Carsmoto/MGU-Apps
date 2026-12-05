@@ -137,11 +137,11 @@
  *                    supported on this car (head unit: ...)"; a binary the
  *                    patcher cannot patch (an edit site not found or not
  *                    verified: "not patchable: ..."), one something else
- *                    modified, a cluster coding other than KI_KOMBI_VARIANT
- *                    7 (aapd_patch.js codingRefusal: "built in on this
- *                    cluster (...)" for 9 and 10, "not supported on this
- *                    car (KI_KOMBI_VARIANT 0: ...)", "not supported on this
- *                    cluster (...)"), a carplay.service that starts another
+ *                    modified, a cluster coding other than high_4_1
+ *                    (coding.js codingRefusal: "built in on this cluster
+ *                    (...)" for ic_box_high and ic_box_mid, "not supported
+ *                    on this car (kombi nicht_aktiv: ...)", "not supported
+ *                    on this cluster (...)"), a carplay.service that starts another
  *                    program)
  *                  {"ev":"refused","cmd":...,"reason":...}   to the asker: a command
  *                                   not taken (another operation runs, the
@@ -205,7 +205,8 @@ var PROC_MOUNTS = process.env.WOC_PROC_MOUNTS || '/proc/mounts';
 var AA_PATCHER = path.join(HERE, 'aapd_patch.js');
 var AAPD = process.env.WOC_AAPD || '/usr/bin/aapd';
 var AAPD_CONF = process.env.WOC_AAPD_CONF || '/etc/aapd.conf';
-var CODING = process.env.WOC_CODING || '/dev/shm/rawcodingdata';
+/* The cluster coding the patchers read (coding.js). */
+var KOMBI = require('./coding.js').kombiDir();
 var aapdConf = require('./aapd_conf.js');
 /* The density the owner chose for Android Auto, and the head-unit restarts
  * asked for, kept across updates. */
@@ -844,13 +845,13 @@ function statKey(files) {
 }
 function statusStatKey(t) {
     var ip = inmem.paths(t.name);
-    var files = [t.target, t.target + '.woc-orig', record.recordPath(t.target), CODING, t.pending,
+    var files = [t.target, t.target + '.woc-orig', record.recordPath(t.target), t.pending,
         ip.record, ip.plan, ip.env, ip.result, ip.err];
     if (t === AA) {
         files.push(AAPD_CONF, AAPD_CONF + '.woc-orig', AA_DPI_FILE, AA_CARD_FILE, AA_CROP_ENV);
         if (ip.copies && ip.copies[0]) files.push(ip.copies[0].state, ip.copies[0].run);
     }
-    return statKey(files);
+    return statKey(files) + '|' + require('./coding.js').folderKey(KOMBI);
 }
 function cacheHit(t, entry) {
     if (!entry || entry.st.unreadable) return null;
@@ -871,14 +872,14 @@ function readState(cb, fresh) {
     if (statusWaiters) { statusWaiters.push(cb); return; }
     statusWaiters = [cb];
     var keyBefore = statusStatKey(CP);
-    cp.execFile(process.execPath, [PATCHER, 'status', '--target', TARGET, '--coding', CODING], { timeout: tmo(15000) }, function (err, out) {
+    cp.execFile(process.execPath, [PATCHER, 'status', '--target', TARGET, '--kombi', KOMBI], { timeout: tmo(15000) }, function (err, out) {
         var text = (out || '') + '';
         var known = /known:\s+NO/.test(text) ? false : true;
         var unknownWhy = /known:\s+NO — (.*)/.exec(text);
         var pristine = /known:\s+yes, pristine/.test(text);
         var restorable = /^restorable:\s+yes$/m.test(text);
         var backup = /backup:\s+(\S+)/.exec(text);
-        var coding = /^coding:\s+KI_KOMBI_VARIANT (\d+)$/m.exec(text);
+        var coding = codingOf((/^coding:\s+(.*)$/m.exec(text) || [])[1]);
         var foreign = /^foreign:\s+yes$/m.test(text);
         var hasBackup = !!backup && backup[1] !== 'none';
         /* Our backup beside another build: one by its build-id is a car
@@ -919,7 +920,7 @@ function readState(cb, fresh) {
         if (pending) { state = 'unknown'; mode = null; reason = pending.reason; carplay = 'deferred'; }
         var st = { state: state, panel: es.panel, mode: mode, res: res, safe: safe, mapurl: mapurl, reason: reason, carplay: carplay,
                         pending: pending ? pending.action || 'apply' : null, pendingBy: pending ? pending.by : null,
-                        conflict: conflict, coding: coding ? Number(coding[1]) : null, binary: binary, known: known, backup: hasBackup, restorable: restorable, recovered: recovered(TARGET),
+                        conflict: conflict, coding: coding, binary: binary, known: known, backup: hasBackup, restorable: restorable, recovered: recovered(TARGET),
                         otherBuild: !!other, replaced: replaced,
                         ours: es.ours, foreign: foreign, unreadable: !!(err && !text),
                         complete: !err && /^end:\s+complete$/m.test(text), _pid: 0 };
@@ -984,7 +985,7 @@ function inmemOverlay(t, st, cb) {
             var es = t.overlayState(text);
             Object.keys(es.show).forEach(function (k) { st[k] = es.show[k]; });
             st.removable = true;
-            st.conflict = headUnit.refused() ? notSupported(headUnit.refused()) : codingConflict(st.coding === null || st.coding === undefined ? null : [null, String(st.coding)]) || foreignStart(t);
+            st.conflict = headUnit.refused() ? notSupported(headUnit.refused()) : codingConflict(st.coding) || foreignStart(t);
             var res = inmem.result(t.name);
             var running = runsPatch(t, pid, mem);
             if (!running && !inmem.armed(t.name)) {
@@ -1085,7 +1086,7 @@ function readAaState(cb, fresh) {
         var waiting = aaFresh.splice(0);
         if (waiting.length) readAaState(function (next) { waiting.forEach(function (w) { w(next); }); }, true);
     }
-    cp.execFile(process.execPath, [AA_PATCHER, 'status', '--target', AAPD, '--conf', AAPD_CONF, '--coding', CODING], { timeout: tmo(15000) }, function (err, out, errOut) {
+    cp.execFile(process.execPath, [AA_PATCHER, 'status', '--target', AAPD, '--conf', AAPD_CONF, '--kombi', KOMBI], { timeout: tmo(15000) }, function (err, out, errOut) {
         var text = (out || '') + '';
         function get(k) { var m = new RegExp('^' + k + ':\\s+(.*)$', 'm').exec(text); return m ? m[1] : ''; }
         var st = { state: 'unknown', reason: null, conflict: null, dpi: null, density: aaDensity(), card: aaCard(), restorable: /^yes$/.test(get('restorable')),
@@ -1102,11 +1103,11 @@ function readAaState(cb, fresh) {
          * an apply brings up to date. */
         var edits = ['gate', 'selfstart-call', 'selfstart-guard', 'screen'].map(get).map(function (e) { return e === 'OUTDATED' ? 'PATCHED' : e; }), geom = get('geometry');
         st.ours = edits.indexOf('PATCHED') >= 0 || /^PATCHED/.test(geom);
-        var dpi = /^PATCHED \((\d+) dpi, card (\w+)/.exec(geom), coding = /^KI_KOMBI_VARIANT (\d+)$/.exec(get('coding'));
+        var dpi = /^PATCHED \((\d+) dpi, card (\w+)/.exec(geom), coding = codingOf(get('coding'));
         var backup = get('backup') !== 'none', known = !/^NO/.test(get('known')), pristine = /^yes, pristine/.test(get('known'));
         var unknownWhy = /^NO — (.*)$/.exec(get('known')), confWhy = /^UNKNOWN \((.*)\)$/.exec(geom);
         st.foreign = get('foreign') === 'yes';
-        st.coding = coding ? Number(coding[1]) : null;
+        st.coding = coding;
         st.dpi = dpi ? Number(dpi[1]) : null;
         st.diskCard = dpi ? dpi[2] : null;
         st.known = known;
@@ -1138,12 +1139,19 @@ function readAaState(cb, fresh) {
         inmemOverlay(AA, st, function () { done(st); });
     });
 }
-/* The conflict of a coding a status read (its "coding:" line matched for
- * the variant, or null when it is unreadable), in the patchers' words
- * (aapd_patch.js codingRefusal): every coding but KI_KOMBI_VARIANT 7 has
- * one; an unreadable coding has none and is patched as 7. */
+/* The conflict of a coding a status read (codingOf: its name, or null when
+ * it is unreadable), in the patchers' words (coding.js codingRefusal):
+ * every coding but high_4_1 has one; an unreadable coding has none and is
+ * patched as high_4_1. */
 function codingConflict(coding) {
-    return coding ? require('./coding.js').codingRefusal({ variant: Number(coding[1]) }) : null;
+    return coding ? require('./coding.js').codingRefusal({ kombi: coding }) : null;
+}
+
+/* The coding a status's "coding:" line names (coding.js statusText), or
+ * null when it could not be read. */
+function codingOf(text) {
+    var m = require('./coding.js').STATUS_RE.exec(text || '');
+    return m ? m[1] : null;
 }
 
 /* The conflict of a head unit that refuses our parts, in the words the
@@ -1931,20 +1939,20 @@ function revert(noRestart, dropBackup, done) { revertFile(CP, noRestart, dropBac
  * with the error in the status, and is tried again at the next head-unit
  * start (its boot step, the watcher) or by its Patch button. */
 
-/* The plan's arguments for the patcher: the panel, the coding it checks
- * and the sink of the mode (avb: the stock sink; udp: the stream sink this
- * tool receives; fifo: the file:// FIFO). */
+/* The plan's arguments for the patcher: the panel and the sink of the
+ * mode (avb: the stock sink; udp: the stream sink this tool receives;
+ * fifo: the file:// FIFO). */
 function planArgs(panel, mode) {
-    var args = ['--panel', panel, '--coding', CODING];
+    var args = ['--panel', panel];
     if (mode === 'udp') args.push('--sink', 'udp://127.0.0.1:' + UDP_PORT + '?mime_type=video/H264');
     else if (mode !== 'avb') args.push('--capture', FIFO);
     return carplayArea.reconcile(STATE_DIR, args);
 }
 
-/* Android Auto's: aapd.conf, the coding and the owner's density and
- * turn-card setting. */
+/* Android Auto's: aapd.conf and the owner's density and turn-card
+ * setting. */
 function aaPlanArgs() {
-    return ['--conf', AAPD_CONF, '--coding', CODING, '--dpi', String(aaDensity()), '--card', aaCard()];
+    return ['--conf', AAPD_CONF, '--dpi', String(aaDensity()), '--card', aaCard()];
 }
 
 /* t's main PID now (0 when none) and what its memory holds at the plan's
@@ -2184,7 +2192,7 @@ function inmemHook(which, cb) {
          * as carplay keep the install from planning; an earlier patch of
          * ours still goes back to stock (Remove patch semantics: nothing
          * else is written), and a plan made for another coding goes. */
-        var cc = codingConflict(st.coding === null ? null : [null, String(st.coding)]), conflict = cc || foreignStart(CP);
+        var cc = codingConflict(st.coding), conflict = cc || foreignStart(CP);
         if (cc) dropPlan(CP, cc);
         if (conflict) {
             if (!ours || st.foreign || !st.restorable) { out(0, 'carplay left as it is: ' + conflict, conflict); return; }
@@ -2290,7 +2298,7 @@ function aaHook(which, cb) {
          * still goes back to stock. Any other build is planned, on trial
          * until it ran healthy on this car. */
         var conflict = st.conflict && !aaRetryable(st.conflict) ? st.conflict : null;
-        var acc = codingConflict(st.coding === null ? null : [null, String(st.coding)]);
+        var acc = codingConflict(st.coding);
         if (acc) dropPlan(AA, acc);
         if (conflict) {
             if (!ours || st.foreign || !st.restorable) { out(0, 'aapd left as it is: ' + conflict, conflict); return; }
@@ -2655,7 +2663,7 @@ function handle(line, sock) {
                 if (enabled && !carplayArea.supported(args)) {
                     cb(new Error('guidance area requires the standard IC_HIGH 1088x480 map')); return;
                 }
-                try { saveFile(CP_AREA_FILE, carplayArea.id(carplayArea.xOf(msg.value)) + '\n'); } catch (e) { cb(e); return; }
+                try { saveFile(CP_AREA_FILE, msg.value + '\n'); } catch (e) { cb(e); return; }
                 log('CarPlay guidance area: ' + msg.value + ' chosen');
                 /* Choosing an area while the map is off never turns it on. */
                 if (!enabled) { cb(null); return; }

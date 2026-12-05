@@ -5,20 +5,20 @@
       "id": "robertn_waze_cluster",
       "kind": "app",
       "path": "apps/maps-on-cluster",
-      "title": "CarsMoto Maps on Cluster",
-      "description": "Adjustable CarPlay navigation map position on the BMW instrument cluster. Preset profiles and precise manual adjustment.",
+      "title": "CarsMoto Maps",
+      "description": "Adjustable CarPlay navigation map position on the BMW instrument cluster. Default - Yandex Maps - Custom Profile. Precise 1-pixel adjustment.",
       "mguHmi": [
         "ID7"
       ],
       "requires": {
-        "waze-on-cluster": "0.14.2803",
+        "waze-on-cluster": "0.14.3104",
         "mgu-deploy": "0.8.35"
       },
       "uninstallable": true,
       "texts": {
         "ru": {
-          "title": "CarsMoto Maps on Cluster",
-          "description": "Настройка положения навигационной карты Apple CarPlay на приборной панели BMW. Готовые профили и точная ручная регулировка."
+          "title": "CarsMoto Maps",
+          "description": "Настройка положения навигационной карты Apple CarPlay на приборной панели BMW. Профили Default - Yandex Maps - Custom Profile. Точная настройка с шагом 1 пиксель."
         }
       }
     },
@@ -26,8 +26,8 @@
       "id": "waze-on-cluster",
       "kind": "tool",
       "path": "tools/waze-on-cluster",
-      "title": "CarsMoto Maps on Cluster — service",
-      "description": "Background component for CarsMoto Maps on Cluster.",
+      "title": "CarsMoto Maps — service",
+      "description": "Background component for CarsMoto Maps.",
       "mguHmi": [
         "ID7"
       ],
@@ -39,8 +39,8 @@
       "optional": true,
       "texts": {
         "ru": {
-          "title": "CarsMoto Maps on Cluster — сервис",
-          "description": "Фоновый компонент CarsMoto Maps on Cluster."
+          "title": "CarsMoto Maps — сервис",
+          "description": "Фоновый компонент CarsMoto Maps."
         }
       }
     }

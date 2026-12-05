@@ -283,180 +283,6 @@
             }
           ]
         },
-        "52": {
-          "type": "slider",
-          "name": "wocHudSize",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 3,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "TextDescription": {
-                "value": "Size: —",
-                "type": "Text"
-              },
-              "TextDescriptionVisible": {
-                "value": true,
-                "type": "Bool"
-              },
-              "MiddleIndicatorVisible": {
-                "value": false,
-                "type": "Bool"
-              },
-              "MinValue": {
-                "value": 0,
-                "type": "SInt"
-              },
-              "MaxValue": {
-                "value": 11,
-                "type": "SInt"
-              },
-              "NumberOfSteps": {
-                "value": 11,
-                "type": "SInt"
-              }
-            }
-          ]
-        },
-        "55": {
-          "type": "label",
-          "name": "wocHudPos",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "Position: —",
-                "type": "Text"
-              }
-            }
-          ]
-        },
-        "56": {
-          "type": "button",
-          "name": "wocHudLeft",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 3,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "Move left",
-                "type": "Text"
-              }
-            }
-          ]
-        },
-        "57": {
-          "type": "button",
-          "name": "wocHudRight",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 3,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "Move right",
-                "type": "Text"
-              }
-            }
-          ]
-        },
-        "58": {
-          "type": "button",
-          "name": "wocHudUp",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 3,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "Move up",
-                "type": "Text"
-              }
-            }
-          ]
-        },
-        "59": {
-          "type": "button",
-          "name": "wocHudDown",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 3,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "Move down",
-                "type": "Text"
-              }
-            }
-          ]
-        },
-        "60": {
-          "type": "button",
-          "name": "wocHudCentre",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 3,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "Centre",
-                "type": "Text"
-              }
-            }
-          ]
-        },
         "90": {
           "type": "label",
           "name": "wocHeadCarPlay",
@@ -835,13 +661,13 @@
             },
             {
               "ItemText": {
-                "value": "Yandex Maps (experimental)",
+                "value": "Yandex Maps",
                 "type": "Text"
               }
             },
             {
               "ItemText": {
-                "value": "Custom position",
+                "value": "Custom Profile",
                 "type": "Text"
               }
             }

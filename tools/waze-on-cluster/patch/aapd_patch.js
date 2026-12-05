@@ -13,7 +13,8 @@
  *              (featureFlag && KombiVariant <= 1): the immediate 1 -> 2.
  *              aapd maps raw KI_KOMBI_VARIANT 9 -> 0, 10 -> 1, 1..8 and
  *              11 -> 2, 0 -> 3, so this admits every raw value of class 2;
- *              the plan refuses every readable value but 7 (codingRefusal).
+ *              the plan refuses every readable coding but high_4_1 (7;
+ *              coding.js codingRefusal).
  *   selfstart  onNewNavigationStatus()'s call of setNaviStreamStatus
  *              retargeted to requestStream() (same `this`), and
  *              requestStream()'s opening test, `not streaming && focus mode
@@ -55,11 +56,17 @@
  * plan is refused on a head unit that refuses our parts (head_unit.js);
  * revert works on any.
  *
- *   aapd_patch.js status  [--target <aapd>] [--conf <aapd.conf>] [--coding <shm>]
+ *   aapd_patch.js status  [--target <aapd>] [--conf <aapd.conf>] [--kombi <dir> | --coding-from <file>]
  *   aapd_patch.js probe   [<file>] [--target <aapd>]
- *   aapd_patch.js plan    --out <plan> --conf-out <aapd.conf copy> [--dpi <n>] [--card shown|hidden] [--target ...] [--conf ...] [--coding ...]
+ *   aapd_patch.js plan    --out <plan> --conf-out <aapd.conf copy> [--dpi <n>] [--card shown|hidden] [--target ...] [--conf ...] [--kombi ...]
  *   aapd_patch.js overlay --plan <plan> [--conf-copy <file>] [--target ...] [--conf ...]
  *   aapd_patch.js revert  [--target ...] [--conf ...] [--yes] [--force] [--drop-backup]
+ *
+ * The cluster coding comes from --kombi, $WOC_KOMBI or /run/variant/kombi
+ * (coding.js); status takes it from --coding-from instead, the coding line
+ * coding.js wrote (the root snapshot's coding.txt), where the folder cannot
+ * be read. --coding, which the records of releases up to 0.14.28 hold in
+ * their arguments, is accepted and ignored.
  *
  * Every write is an atomic rename. A revert takes effect when aapd next
  * starts; each file keeps its original's owner and mode, aapd executable and
@@ -128,8 +135,6 @@ var SAME_BUILD_MAX_DIFF = 2 * (7 + 5 + 16 + 16);
 var PATCH_REV = 3;
 
 var coding = require('./coding.js');
-var CODING = coding.CODING;
-var readCoding = coding.readCoding;
 var codingRefusal = coding.codingRefusal;
 
 var hashes = new WeakMap();
@@ -327,14 +332,14 @@ function line(k, v) { process.stdout.write((k + ':                ').slice(0, 17
 function cmdStatus(t) {
     var buf = readOr(t.target);
     if (!buf) die('cannot read ' + t.target);
-    var c = classify(buf), cd = readCoding(t.coding), us = undos(t, buf, c), bak = us[0].b;
+    var c = classify(buf), cd = t.codingFrom ? coding.readStatusFile(t.codingFrom) : coding.readSettled(t.kombi), us = undos(t, buf, c), bak = us[0].b;
     line('target', t.target);
     line('size', buf.length);
     line('sha256', c.sha256);
     line('build-id', c.loc.buildId || 'none');
     line('version', c.loc.version || 'unknown');
     line('conf', t.conf);
-    line('coding', cd.err ? 'unreadable (' + cd.err + ')' : 'KI_KOMBI_VARIANT ' + cd.variant);
+    line('coding', coding.statusText(cd));
     var why = notRestorable(us);
     line('restorable', why ? 'no (' + why + ')' : 'yes');
     /* aapd another build than its backup by its build-id (a car software
@@ -467,7 +472,7 @@ function cmdPlan(t, dpi, card, outFile, confOut) {
     if (!outFile || !confOut) die('plan needs --out <file> and --conf-out <file>');
     if (conf.DENSITIES.indexOf(dpi) < 0) die('--dpi must be ' + conf.DENSITY_MIN + '-' + conf.DENSITY_MAX + ' in steps of ' + conf.DENSITY_STEP);
     if (conf.CARDS.indexOf(card) < 0) die('--card must be ' + conf.CARDS.join(' or '));
-    var cd = readCoding(t.coding), codingWhy = codingRefusal(cd);
+    var cd = coding.readSettled(t.kombi), codingWhy = codingRefusal(cd);
     if (codingWhy) die('refusing: ' + codingWhy);
     var buf = readOr(t.target);
     if (!buf) die('cannot read ' + t.target);
@@ -494,7 +499,7 @@ function cmdPlan(t, dpi, card, outFile, confOut) {
     writeFileWhole(confOut, copy);
     writeFileWhole(outFile, p.text);
     process.stdout.write(JSON.stringify({ build: c.loc.buildId, version: c.loc.version ? 'aapd ' + c.loc.version : label(c), sha256: c.sha256, size: buf.length, edits: p.edits,
-        coding: cd.err ? 'unreadable' : 'ok', variant: cd.err ? null : cd.variant, writes: { dpi: dpi, card: card, crop: conf.srcCrop(card, dpi) },
+        coding: cd.err ? 'unreadable' : 'ok', variant: cd.err ? null : coding.NUMBER[cd.kombi], writes: { dpi: dpi, card: card, crop: conf.srcCrop(card, dpi) },
         planSha256: sha256(Buffer.from(p.text)), rev: readyStart(c) ? PATCH_REV : 2, record: RECORD, copies: { conf: sha256(copy) }, inputs: { conf: sha256(text) } }) + '\n');
 }
 
@@ -572,20 +577,21 @@ function main() {
         /* --unproven: what earlier releases' Patch button passed, kept in
          * their records' arguments; accepted and ignored. */
         if (k === '--yes' || k === '--force' || k === '--drop-backup' || k === '--unproven') a[k.slice(2)] = true;
-        else if (k === '--target' || k === '--conf' || k === '--coding' || k === '--dpi' || k === '--card' || k === '--out' || k === '--conf-out' ||
+        else if (k === '--coding') i++;
+        else if (k === '--target' || k === '--conf' || k === '--kombi' || k === '--coding-from' || k === '--dpi' || k === '--card' || k === '--out' || k === '--conf-out' ||
             k === '--plan' || k === '--conf-copy') a[k.slice(2)] = argv[++i];
         else a._.push(k);
     }
-    var t = { target: a.target || '/usr/bin/aapd', conf: a.conf || '/etc/aapd.conf', coding: a.coding || '/dev/shm/rawcodingdata' };
+    var t = { target: a.target || '/usr/bin/aapd', conf: a.conf || '/etc/aapd.conf', kombi: a.kombi, codingFrom: a['coding-from'] };
     if (a._[0] === 'status') { cmdStatus(t); line('end', 'complete'); }
     else if (a._[0] === 'probe') cmdProbe(t, a._[1]);
     else if (a._[0] === 'plan') cmdPlan(t, a.dpi === undefined ? conf.DEFAULT_DPI : Number(a.dpi), a.card || conf.DEFAULT_CARD, a.out, a['conf-out']);
     else if (a._[0] === 'overlay') { cmdOverlay(t, a.plan, a['conf-copy']); line('end', 'complete'); }
     else if (a._[0] === 'revert') cmdRevert(t, a.yes, a.force, a['drop-backup']);
-    else { process.stderr.write('usage: aapd_patch.js status|probe [<file>]|plan|overlay|revert [--target <aapd>] [--conf <aapd.conf>] [--coding <shm>] [--dpi <n>] [--card shown|hidden] [--out <plan>] [--conf-out <copy>] [--plan <plan>] [--conf-copy <copy>] [--yes] [--force] [--drop-backup]\n'); process.exit(2); }
+    else { process.stderr.write('usage: aapd_patch.js status|probe [<file>]|plan|overlay|revert [--target <aapd>] [--conf <aapd.conf>] [--kombi <dir> | --coding-from <file>] [--dpi <n>] [--card shown|hidden] [--out <plan>] [--conf-out <copy>] [--plan <plan>] [--conf-copy <copy>] [--yes] [--force] [--drop-backup]\n'); process.exit(2); }
 }
 
-module.exports = { CODING: CODING, SHIPPED: SHIPPED, PATCH_REV: PATCH_REV, REDIRECT: REDIRECT, RECORD: RECORD, trusted: trusted, binOther: binOther, readCoding: readCoding, codingRefusal: codingRefusal,
+module.exports = { SHIPPED: SHIPPED, PATCH_REV: PATCH_REV, REDIRECT: REDIRECT, RECORD: RECORD, trusted: trusted, binOther: binOther, codingRefusal: codingRefusal,
     foreignIn: foreignIn };
 
 if (require.main === module) main();

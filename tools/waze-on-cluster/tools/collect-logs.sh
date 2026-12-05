@@ -24,9 +24,9 @@
 # lines for them, the aapd patch's status (aapd_patch.js status: its build,
 # edits and backups, and the cluster coding), and what logs_extra.js reads:
 # the patch records, the aapd boot recovery's state, the restart records the
-# boot step kept, the cluster coding's
-# KI_KOMBI_VARIANT, the deploy tool's versions and state, and BMW's restart
-# records, recmgr's crash table and the list of kept core dumps (root's to
+# boot step kept, the deploy tool's versions and state, and the cluster the
+# car is coded with, BMW's restart records, recmgr's crash table and the
+# list of kept core dumps (root's to
 # read: the logs service gets them from the snapshot its firewall unit takes
 # as root, in SNAPSHOT; run by root, it takes them itself),
 # patchd-logs.json: patchd's carplay, marker and AVB lines and its DLT
@@ -108,9 +108,16 @@ NODE=$(command -v node || echo /usr/bin/node)
 if [ -f "$HERE/carplay_patch.js" ]; then
     "$NODE" "$HERE/carplay_patch.js" probe > "$DIR/carplay-probe.txt" 2>&1
 fi
+AAPD=${WOC_AAPD:-/usr/bin/aapd}
 if [ -f "$HERE/aapd_patch.js" ]; then
-    "$NODE" "$HERE/aapd_patch.js" status > "$DIR/aapd-status.txt" 2>&1
-    "$NODE" "$HERE/aapd_patch.js" probe > "$DIR/aapd-probe.txt" 2>&1
+    if [ "$(id -u 2>/dev/null)" = 0 ]; then
+        "$NODE" "$HERE/aapd_patch.js" status --target "$AAPD" --kombi "$ROOT/run/variant/kombi" > "$DIR/aapd-status.txt" 2>&1
+    else
+        # /run/variant/kombi is root's and the provider's: the cluster as
+        # the root snapshot read it (coding.txt)
+        "$NODE" "$HERE/aapd_patch.js" status --target "$AAPD" --coding-from "$SNAPSHOT/coding.txt" > "$DIR/aapd-status.txt" 2>&1
+    fi
+    "$NODE" "$HERE/aapd_patch.js" probe --target "$AAPD" > "$DIR/aapd-probe.txt" 2>&1
 fi
 if [ -f "$HERE/logs_extra.js" ]; then
     "$NODE" "$HERE/logs_extra.js" report "$DIR" > /dev/null 2>&1
