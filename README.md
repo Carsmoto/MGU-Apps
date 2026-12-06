@@ -46,8 +46,8 @@ An enhanced version of Maps on Cluster for BMW iDrive 7, featuring adjustable Ap
 
 ### Yandex Maps on BMW Instrument Cluster
 
-![Yandex Maps](screenshots/yandex-maps-cluster.png)
+![Yandex Maps](screenshots/yandex-maps-cluster.jpg)
 
 ### Update via MGU Store
 
-![MGU Store](screenshots/mgu-store-update.png)
+![MGU Store](screenshots/mgu-store-update.jpg)
