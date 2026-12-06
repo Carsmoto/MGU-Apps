@@ -1,0 +1,19 @@
+[Unit]
+ConditionPathExists=/usr/lib/oap-mainapp21
+Description=AR View: the front camera with navigation arrows in the instrument cluster widget (drawn by cluster-render)
+After=vsomeipd.service cluster-render.socket
+
+[Service]
+# root: the vsomeip policy lets uid 0 request Guidance / Vehicle2 and MainApp's AppStart (hmictl), and the AVB camera
+# stream (mgu-camcluster). Settings in /var/opt/carsmoto-arview/settings.json (kept over updates).
+# The AR View app's control socket: /run/carsmoto-arview/ctl.sock (0666, the app runs as its own uid)
+RuntimeDirectory=carsmoto-arview
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/node /var/opt/carsmoto-arview/current/turnview.js
+# the car's system.conf has DefaultStandardOutput=null: the log would never reach the journal
+StandardOutput=journal
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

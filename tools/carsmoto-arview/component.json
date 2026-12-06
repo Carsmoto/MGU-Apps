@@ -1,0 +1,176 @@
+{
+  "id": "carsmoto-arview",
+  "kind": "tool",
+  "version": "1.0.0",
+  "title": "AR View",
+  "description": "Изображение передней камеры на приборной панели или центральном дисплее. Навигационные подсказки карт BMW, Apple CarPlay и Android Auto. Опция коррекции ориентации изображения AR-камеры на 180°.",
+  "optional": true,
+  "uninstallable": true,
+  "mguHmi": [
+    "ID8"
+  ],
+  "requires": {
+    "cluster-render": "0.5.10",
+    "mgu-deploy": "0.7.11"
+  },
+  "files": [
+    {
+      "path": "turnview.js",
+      "from": "turnview.js",
+      "mode": "0644"
+    },
+    {
+      "path": "arc-rotate.js",
+      "from": "arc-rotate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "wire.js",
+      "from": "wire.js",
+      "mode": "0644"
+    },
+    {
+      "path": "nav.js",
+      "from": "nav.js",
+      "mode": "0644"
+    },
+    {
+      "path": "track.js",
+      "from": "track.js",
+      "mode": "0644"
+    },
+    {
+      "path": "scene.js",
+      "from": "scene.js",
+      "mode": "0644"
+    },
+    {
+      "path": "nv.js",
+      "from": "nv.js",
+      "mode": "0644"
+    },
+    {
+      "path": "shaders.js",
+      "from": "shaders.js",
+      "mode": "0644"
+    },
+    {
+      "path": "card.js",
+      "from": "card.js",
+      "mode": "0644"
+    },
+    {
+      "path": "cluster_render_client.js",
+      "from": "cluster_render_client.js",
+      "mode": "0644"
+    },
+    {
+      "path": "kit/canvas.js",
+      "from": "kit/canvas.js",
+      "mode": "0644"
+    },
+    {
+      "path": "kit/fonts.js",
+      "from": "kit/fonts.js",
+      "mode": "0644"
+    },
+    {
+      "path": "kit/SOURCE",
+      "from": "kit/SOURCE",
+      "mode": "0644"
+    },
+    {
+      "path": "kit/fonts/num.json",
+      "from": "kit/fonts/num.json",
+      "mode": "0644"
+    },
+    {
+      "path": "kit/fonts/bold.json",
+      "from": "kit/fonts/bold.json",
+      "mode": "0644"
+    },
+    {
+      "path": "kit/fonts/label.json",
+      "from": "kit/fonts/label.json",
+      "mode": "0644"
+    },
+    {
+      "path": "schemas/guidance-conclusiveDart.json",
+      "from": "schemas/guidance-conclusiveDart.json",
+      "mode": "0644"
+    },
+    {
+      "path": "schemas/guidance-state.json",
+      "from": "schemas/guidance-state.json",
+      "mode": "0644"
+    },
+    {
+      "path": "schemas/guidance-provider.json",
+      "from": "schemas/guidance-provider.json",
+      "mode": "0644"
+    },
+    {
+      "path": "schemas/vehicle2-speed.json",
+      "from": "schemas/vehicle2-speed.json",
+      "mode": "0644"
+    },
+    {
+      "path": "schemas/eventlist-query-in.json",
+      "from": "schemas/eventlist-query-in.json",
+      "mode": "0644"
+    },
+    {
+      "path": "schemas/eventlist-query-out.json",
+      "from": "schemas/eventlist-query-out.json",
+      "mode": "0644"
+    },
+    {
+      "path": "hmictl",
+      "from": "hmictl",
+      "mode": "0755"
+    },
+    {
+      "path": "cluster-render.d/arview.conf",
+      "from": "cluster-render.d/arview.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "cluster-render.d/arview.png",
+      "from": "cluster-render.d/arview.png",
+      "mode": "0644"
+    },
+    {
+      "path": "mgu-camcluster",
+      "from": "mgu-camcluster",
+      "mode": "0755"
+    },
+    {
+      "path": "mgu-nvcap",
+      "from": "mgu-nvcap",
+      "mode": "0755"
+    }
+  ],
+  "units": [
+    {
+      "name": "carsmoto-arview.service",
+      "from": "carsmoto-arview.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "carsmoto-arview.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "recmgr": [
+    "carsmoto-arview"
+  ],
+  "crashNames": [
+    "hmictl",
+    "mgu-camcluster",
+    "mgu-nvcap"
+  ],
+  "restart": [
+    "carsmoto-arview.service"
+  ]
+}
