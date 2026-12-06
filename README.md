@@ -41,3 +41,13 @@ An enhanced version of Maps on Cluster for BMW iDrive 7, featuring adjustable Ap
 3. Add the `Carsmoto/MGU-Apps` repository and refresh the catalog.
 4. Select CarsMoto Maps and install the app.
 5. Restart the head unit.
+
+## Screenshots
+
+### Yandex Maps on BMW Instrument Cluster
+
+![Yandex Maps](screenshots/yandex-maps-cluster.png)
+
+### Update via MGU Store
+
+![MGU Store](screenshots/mgu-store-update.png)
