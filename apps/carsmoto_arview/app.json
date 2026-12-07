@@ -1,0 +1,16 @@
+{
+  "id": "carsmoto_arview",
+  "version": "1.0.0",
+  "title": "AR View",
+  "description": "Изображение передней камеры на приборной панели или центральном дисплее. Навигационные подсказки карт BMW, Apple CarPlay и Android Auto. Опция коррекции ориентации изображения AR-камеры на 180°.",
+  "mguHmi": [
+    "ID8"
+  ],
+  "needs": [
+    "renderer"
+  ],
+  "requires": {
+    "carsmoto-arview": "1.0.0",
+    "mgu-deploy": "0.7.11"
+  }
+}
